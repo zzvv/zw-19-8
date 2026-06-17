@@ -193,3 +193,64 @@ class DashboardOut(BaseModel):
     room_status: List[RoomStatusItem]
     recent_reservations: List[ReservationOut]
     today_payments: List[PaymentOut]
+
+class CleaningTaskOut(BaseModel):
+    id: int
+    task_no: str
+    room_id: int
+    check_in_id: Optional[int] = None
+    housekeeper_id: Optional[int] = None
+    dirt_level: str
+    status: str
+    priority: int
+    estimated_minutes: int
+    assigned_at: Optional[datetime] = None
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    deadline: Optional[datetime] = None
+    accepted_at: Optional[datetime] = None
+    accept_result: Optional[str] = None
+    reject_reason: Optional[str] = None
+    remark: Optional[str] = None
+    created_at: datetime
+    is_overdue: Optional[bool] = False
+    room: Optional[RoomOut] = None
+    housekeeper: Optional[UserOut] = None
+    class Config:
+        from_attributes = True
+
+class CleaningTaskCreate(BaseModel):
+    room_id: int
+    check_in_id: Optional[int] = None
+    dirt_level: str = "medium"
+    priority: int = 5
+    estimated_minutes: int = 60
+    remark: Optional[str] = None
+
+class CleaningTaskAssign(BaseModel):
+    housekeeper_id: int
+    deadline: Optional[datetime] = None
+
+class CleaningTaskStart(BaseModel):
+    pass
+
+class CleaningTaskComplete(BaseModel):
+    remark: Optional[str] = None
+
+class CleaningTaskAccept(BaseModel):
+    accept_result: str
+    reject_reason: Optional[str] = None
+
+class HousekeeperOut(BaseModel):
+    id: int
+    username: str
+    real_name: Optional[str] = None
+    phone: Optional[str] = None
+    class Config:
+        from_attributes = True
+
+class HousekeeperWorkload(BaseModel):
+    housekeeper: HousekeeperOut
+    pending_count: int = 0
+    in_progress_count: int = 0
+    total_today: int = 0

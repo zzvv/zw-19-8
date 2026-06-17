@@ -6,6 +6,7 @@ from app.core.database import get_db
 from app.models.models import CheckIn, Reservation, Room, Guest
 from app.schemas.schemas import CheckInOut, CheckInCreate, CheckOutData
 from app.routers.auth import get_current_user, require_role
+from app.core.cleaning_service import auto_create_cleaning_task, can_room_be_available
 
 router = APIRouter()
 
@@ -20,9 +21,10 @@ def create_check_in(data: CheckInCreate, db: Session = Depends(get_db), _=requir
     room = db.query(Room).filter(Room.id == data.room_id).first()
     if not room: raise HTTPException(status_code=400, detail="房间不存在")
     if room.status != "available": raise HTTPException(status_code=400, detail="房间不可用")
+    if not can_room_be_available(db, room.id):
+        raise HTTPException(status_code=400, detail="该房间存在未完成的保洁任务，无法入住")
     ci = CheckIn(**data.dict())
     room.status = "occupied"
-    # Update reservation if linked
     if data.reservation_id:
         res = db.query(Reservation).filter(Reservation.id == data.reservation_id).first()
         if res: res.status = "checked_in"
@@ -37,4 +39,12 @@ def checkout(cid: int, db: Session = Depends(get_db), _=require_role("admin", "m
     ci.check_out_time = datetime.now()
     if ci.room:
         ci.room.status = "cleaning"
-    db.commit(); return {"message": "退房成功"}
+    db.commit()
+    
+    cleaning_task = auto_create_cleaning_task(db, ci)
+    
+    return {
+        "message": "退房成功",
+        "cleaning_task_id": cleaning_task.id if cleaning_task else None,
+        "cleaning_task_no": cleaning_task.task_no if cleaning_task else None
+    }

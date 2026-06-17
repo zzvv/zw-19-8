@@ -12,6 +12,7 @@
         <el-menu-item index="/guests"><el-icon><User /></el-icon><span>客户管理</span></el-menu-item>
         <el-menu-item index="/reservations"><el-icon><Calendar /></el-icon><span>预订管理</span></el-menu-item>
         <el-menu-item index="/check-ins"><el-icon><Key /></el-icon><span>入住管理</span></el-menu-item>
+        <el-menu-item index="/cleaning-tasks"><el-icon><Brush /></el-icon><span>保洁任务</span></el-menu-item>
         <el-menu-item index="/charges"><el-icon><Goods /></el-icon><span>消费记录</span></el-menu-item>
         <el-menu-item index="/payments"><el-icon><Money /></el-icon><span>支付记录</span></el-menu-item>
         <el-menu-item index="/users" v-if="userStore.isAdmin"><el-icon><UserFilled /></el-icon><span>用户管理</span></el-menu-item>
@@ -47,6 +48,7 @@ const pageTitle = computed(() => {
     '/guests': '客户管理',
     '/reservations': '预订管理',
     '/check-ins': '入住管理',
+    '/cleaning-tasks': '保洁任务',
     '/charges': '消费记录',
     '/payments': '支付记录',
     '/users': '用户管理',

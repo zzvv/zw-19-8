@@ -148,3 +148,37 @@ INSERT INTO payments (check_in_id, amount, payment_method, pay_time, remark) VAL
 (1, 598.00, 'wechat', '2026-06-08 14:35:00', '房费'),
 (1, 500.00, 'cash', '2026-06-08 14:35:00', '押金'),
 (2, 1198.00, 'alipay', '2026-06-07 15:05:00', '房费');
+
+CREATE TABLE IF NOT EXISTS cleaning_tasks (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    task_no VARCHAR(32) NOT NULL UNIQUE,
+    room_id INT NOT NULL,
+    check_in_id INT,
+    housekeeper_id INT,
+    dirt_level VARCHAR(20) DEFAULT 'medium',
+    status VARCHAR(20) DEFAULT 'pending',
+    priority INT DEFAULT 5,
+    estimated_minutes INT DEFAULT 60,
+    assigned_at DATETIME,
+    started_at DATETIME,
+    completed_at DATETIME,
+    deadline DATETIME,
+    accepted_at DATETIME,
+    accept_result VARCHAR(20),
+    reject_reason VARCHAR(255),
+    remark VARCHAR(255),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (room_id) REFERENCES rooms(id),
+    FOREIGN KEY (check_in_id) REFERENCES check_ins(id),
+    FOREIGN KEY (housekeeper_id) REFERENCES users(id)
+);
+
+INSERT INTO users (username, password_hash, real_name, phone, role) VALUES
+('cleaner1', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewKyNiAYMyzJ/I1K', '保洁王阿姨', '13800138003', 'housekeeper'),
+('cleaner2', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewKyNiAYMyzJ/I1K', '保洁李阿姨', '13800138004', 'housekeeper'),
+('cleaner3', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewKyNiAYMyzJ/I1K', '保洁张阿姨', '13800138005', 'housekeeper');
+
+INSERT INTO cleaning_tasks (task_no, room_id, check_in_id, housekeeper_id, dirt_level, status, priority, estimated_minutes, assigned_at, started_at, deadline, remark) VALUES
+('CT202606170001', 2, NULL, 4, 'medium', 'in_progress', 5, 60, '2026-06-17 10:00:00', '2026-06-17 10:15:00', '2026-06-17 14:00:00', '102房间退房清洁'),
+('CT202606170002', 5, 2, 5, 'light', 'assigned', 3, 45, '2026-06-17 09:30:00', NULL, '2026-06-17 12:00:00', '202房间快速清洁'),
+('CT202606170003', 7, NULL, NULL, 'heavy', 'pending', 8, 90, NULL, NULL, NULL, '301房间重度脏污，客人抽烟严重');

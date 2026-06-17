@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'deps'))
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.database import engine, Base
-from app.routers import auth, users, room_types, rooms, guests, reservations, check_ins, charges, payments, dashboard
+from app.routers import auth, users, room_types, rooms, guests, reservations, check_ins, charges, payments, dashboard, cleaning_tasks
 
 Base.metadata.create_all(bind=engine)
 
@@ -28,6 +28,7 @@ app.include_router(check_ins.router, prefix="/api/check-ins", tags=["入住"])
 app.include_router(charges.router, prefix="/api/charges", tags=["消费"])
 app.include_router(payments.router, prefix="/api/payments", tags=["支付"])
 app.include_router(dashboard.router, prefix="/api/dashboard", tags=["看板"])
+app.include_router(cleaning_tasks.router, prefix="/api/cleaning-tasks", tags=["保洁任务"])
 
 @app.get("/")
 def root():

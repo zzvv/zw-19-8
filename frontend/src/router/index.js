@@ -14,6 +14,7 @@ const routes = [
       { path: 'guests', component: () => import('../views/Guests.vue') },
       { path: 'reservations', component: () => import('../views/Reservations.vue') },
       { path: 'check-ins', component: () => import('../views/CheckIns.vue') },
+      { path: 'cleaning-tasks', component: () => import('../views/CleaningTasks.vue') },
       { path: 'charges', component: () => import('../views/Charges.vue') },
       { path: 'payments', component: () => import('../views/Payments.vue') },
       { path: 'users', component: () => import('../views/Users.vue') },

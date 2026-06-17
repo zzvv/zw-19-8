@@ -5,6 +5,7 @@ from app.core.database import get_db
 from app.models.models import Room, RoomType
 from app.schemas.schemas import RoomOut, RoomCreate
 from app.routers.auth import get_current_user, require_role
+from app.core.cleaning_service import can_room_be_available, get_room_pending_task
 
 router = APIRouter()
 
@@ -33,6 +34,15 @@ def update_room(rid: int, data: RoomCreate, db: Session = Depends(get_db), _=req
 def update_room_status(rid: int, status: str, db: Session = Depends(get_db), _=require_role("admin", "manager", "receptionist")):
     r = db.query(Room).filter(Room.id == rid).first()
     if not r: raise HTTPException(status_code=404, detail="房间不存在")
+    
+    if status == "available":
+        pending_task = get_room_pending_task(db, rid)
+        if pending_task:
+            raise HTTPException(
+                status_code=400,
+                detail=f"该房间存在未完成的保洁任务(任务号: {pending_task.task_no})，请先完成保洁验收后再设置为可售状态"
+            )
+    
     r.status = status
     db.commit()
     return {"message": "状态已更新"}

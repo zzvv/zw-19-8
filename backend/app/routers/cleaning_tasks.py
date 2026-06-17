@@ -276,6 +276,8 @@ def accept_task(
         task.accepted_at = datetime.now()
         task.reject_reason = data.reject_reason
         task.priority = min(task.priority + 2, 10)
+        task.started_at = None
+        task.completed_at = None
         
         if not task.deadline:
             task.deadline = calculate_deadline(datetime.now(), task.estimated_minutes, task.priority)

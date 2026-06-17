@@ -123,7 +123,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="assignDialogVisible" title="分派保洁任务" width="480px">
+    <el-dialog v-model="assignDialogVisible" :title="isReassignMode ? '重新分派保洁任务' : '分派保洁任务'" width="480px">
       <el-form :model="assignForm" label-width="100px">
         <el-form-item label="保洁员">
           <el-select v-model="assignForm.housekeeper_id" style="width: 100%">
@@ -141,7 +141,7 @@
       </el-form>
       <template #footer>
         <el-button @click="assignDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleAssign">确认分派</el-button>
+        <el-button type="primary" @click="handleAssignOrReassign">{{ isReassignMode ? '确认改派' : '确认分派' }}</el-button>
       </template>
     </el-dialog>
 
@@ -247,6 +247,7 @@ const completeForm = ref({ remark: '' })
 const acceptForm = ref({ accept_result: 'pass', reject_reason: '' })
 
 let currentTask = null
+const isReassignMode = ref(false)
 
 const isHousekeeper = computed(() => userStore.userInfo?.role === 'housekeeper')
 
@@ -312,6 +313,10 @@ async function loadWorkload() {
   workloadDialogVisible.value = true
 }
 
+async function loadWorkloadSilently() {
+  housekeepersWithWorkload.value = await getHousekeepersWorkload()
+}
+
 function openCreateDialog() {
   createForm.value = { room_id: null, dirt_level: 'medium', priority: 5, estimated_minutes: 60, remark: '' }
   createDialogVisible.value = true
@@ -328,22 +333,28 @@ async function handleCreate() {
   await load()
 }
 
-function openAssignDialog(row) {
+async function openAssignDialog(row) {
   currentTask = row
+  isReassignMode.value = false
   assignForm.value = { housekeeper_id: null, deadline: null }
-  loadWorkload().then(() => {
-    assignDialogVisible.value = true
-  })
+  await loadWorkloadSilently()
+  assignDialogVisible.value = true
 }
 
-async function handleAssign() {
+async function handleAssignOrReassign() {
   if (!assignForm.value.housekeeper_id) {
     ElMessage.warning('请选择保洁员')
     return
   }
-  await assignTask(currentTask.id, assignForm.value)
-  assignDialogVisible.value = false
-  ElMessage.success('分派成功')
+  if (isReassignMode.value) {
+    await reassignTask(currentTask.id, assignForm.value)
+    assignDialogVisible.value = false
+    ElMessage.success('改派成功，已清理原任务处理痕迹')
+  } else {
+    await assignTask(currentTask.id, assignForm.value)
+    assignDialogVisible.value = false
+    ElMessage.success('分派成功')
+  }
   await load()
 }
 
@@ -398,23 +409,15 @@ async function handleAccept() {
   await load()
 }
 
-function openReassignDialog(row) {
+async function openReassignDialog(row) {
   currentTask = row
-  assignForm.value = { housekeeper_id: null, deadline: null }
-  loadWorkload().then(() => {
-    assignDialogVisible.value = true
-  })
-}
-
-async function handleReassign() {
-  if (!assignForm.value.housekeeper_id) {
-    ElMessage.warning('请选择保洁员')
-    return
+  isReassignMode.value = true
+  assignForm.value = { 
+    housekeeper_id: row.housekeeper_id || null, 
+    deadline: row.deadline || null 
   }
-  await reassignTask(currentTask.id, assignForm.value)
-  assignDialogVisible.value = false
-  ElMessage.success('改派成功')
-  await load()
+  await loadWorkloadSilently()
+  assignDialogVisible.value = true
 }
 
 async function handleDelete(row) {

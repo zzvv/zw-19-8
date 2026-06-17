@@ -232,7 +232,7 @@ import { Plus, MagicStick, DataAnalysis, Refresh } from '@element-plus/icons-vue
 import {
   listTasks, createTask, assignTask, autoAssignTask, batchAutoAssign,
   startTask, completeTask, acceptTask, reassignTask, deleteTask,
-  listHousekeepers, getHousekeepersWorkload
+  getHousekeepersWorkload
 } from '../api/cleaningTask.js'
 import { listRooms } from '../api/room.js'
 import { useUserStore } from '../stores/user.js'
@@ -241,7 +241,6 @@ const userStore = useUserStore()
 const loading = ref(false)
 const list = ref([])
 const rooms = ref([])
-const housekeepers = ref([])
 const housekeepersWithWorkload = ref([])
 
 const filterStatus = ref('')
@@ -318,15 +317,13 @@ async function loadRooms() {
   rooms.value = await listRooms()
 }
 
-async function loadHousekeepers() {
-  housekeepers.value = await listHousekeepers()
-}
-
 async function loadWorkloadData() {
   try {
     housekeepersWithWorkload.value = await getHousekeepersWorkload()
   } catch (e) {
     console.error('加载保洁员工作量失败:', e)
+    ElMessage.error('加载保洁员数据失败')
+    housekeepersWithWorkload.value = []
   }
 }
 
@@ -451,11 +448,12 @@ async function handleDelete(row) {
 }
 
 onMounted(async () => {
-  await load()
+  await Promise.all([
+    load(),
+    loadWorkloadData()
+  ])
   if (!isHousekeeper.value) {
     await loadRooms()
-    await loadHousekeepers()
-    await loadWorkloadData()
   }
 })
 </script>

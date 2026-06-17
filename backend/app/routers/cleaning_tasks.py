@@ -54,16 +54,36 @@ def list_tasks(
     
     return [enrich_task_with_overdue(t) for t in tasks]
 
-@router.get("/{tid}", response_model=CleaningTaskOut)
-def get_task(tid: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
-    task = db.query(CleaningTask).filter(CleaningTask.id == tid).first()
-    if not task:
-        raise HTTPException(status_code=404, detail="任务不存在")
+@router.get("/housekeepers", response_model=List[HousekeeperOut])
+def list_housekeepers(
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    housekeepers = db.query(User).filter(
+        User.role == 'housekeeper',
+        User.is_active == True
+    ).order_by(User.real_name, User.username).all()
+    return housekeepers
+
+@router.get("/housekeepers/workload", response_model=List[HousekeeperWorkload])
+def get_housekeepers_workload(
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    housekeepers = db.query(User).filter(
+        User.role == 'housekeeper',
+        User.is_active == True
+    ).order_by(User.real_name, User.username).all()
     
-    if current_user.role == 'housekeeper' and task.housekeeper_id != current_user.id:
-        raise HTTPException(status_code=403, detail="无权查看此任务")
+    result = []
+    for hk in housekeepers:
+        workload = get_housekeeper_workload(db, hk.id)
+        result.append(HousekeeperWorkload(
+            housekeeper=HousekeeperOut.from_orm(hk),
+            **workload
+        ))
     
-    return enrich_task_with_overdue(task)
+    return result
 
 @router.post("", response_model=CleaningTaskOut)
 def create_task(
@@ -113,6 +133,41 @@ def auto_create_from_checkout(
     task = auto_create_cleaning_task(db, check_in)
     if not task:
         raise HTTPException(status_code=500, detail="创建保洁任务失败")
+    
+    return enrich_task_with_overdue(task)
+
+@router.post("/batch-auto-assign")
+def batch_auto_assign(
+    db: Session = Depends(get_db),
+    _ = require_role("admin", "manager", "receptionist")
+):
+    pending_tasks = db.query(CleaningTask).filter(
+        CleaningTask.status == TASK_STATUS['PENDING']
+    ).order_by(CleaningTask.priority.desc(), CleaningTask.created_at.asc()).all()
+    
+    success_count = 0
+    failed_count = 0
+    
+    for task in pending_tasks:
+        if auto_assign_task(db, task):
+            success_count += 1
+        else:
+            failed_count += 1
+    
+    return {
+        "message": "批量分派完成",
+        "success_count": success_count,
+        "failed_count": failed_count
+    }
+
+@router.get("/{tid}", response_model=CleaningTaskOut)
+def get_task(tid: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+    task = db.query(CleaningTask).filter(CleaningTask.id == tid).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    
+    if current_user.role == 'housekeeper' and task.housekeeper_id != current_user.id:
+        raise HTTPException(status_code=403, detail="无权查看此任务")
     
     return enrich_task_with_overdue(task)
 
@@ -180,30 +235,6 @@ def auto_assign(
     
     db.refresh(task)
     return enrich_task_with_overdue(task)
-
-@router.post("/batch-auto-assign")
-def batch_auto_assign(
-    db: Session = Depends(get_db),
-    _ = require_role("admin", "manager", "receptionist")
-):
-    pending_tasks = db.query(CleaningTask).filter(
-        CleaningTask.status == TASK_STATUS['PENDING']
-    ).order_by(CleaningTask.priority.desc(), CleaningTask.created_at.asc()).all()
-    
-    success_count = 0
-    failed_count = 0
-    
-    for task in pending_tasks:
-        if auto_assign_task(db, task):
-            success_count += 1
-        else:
-            failed_count += 1
-    
-    return {
-        "message": "批量分派完成",
-        "success_count": success_count,
-        "failed_count": failed_count
-    }
 
 @router.post("/{tid}/start", response_model=CleaningTaskOut)
 def start_task(
@@ -357,37 +388,6 @@ def reassign_task(
     db.refresh(task)
     
     return enrich_task_with_overdue(task)
-
-@router.get("/housekeepers", response_model=List[HousekeeperOut])
-def list_housekeepers(
-    db: Session = Depends(get_db),
-    current_user = Depends(get_current_user)
-):
-    housekeepers = db.query(User).filter(
-        User.role == 'housekeeper',
-        User.is_active == True
-    ).all()
-    return housekeepers
-
-@router.get("/housekeepers/workload", response_model=List[HousekeeperWorkload])
-def get_housekeepers_workload(
-    db: Session = Depends(get_db),
-    _ = require_role("admin", "manager", "receptionist")
-):
-    housekeepers = db.query(User).filter(
-        User.role == 'housekeeper',
-        User.is_active == True
-    ).all()
-    
-    result = []
-    for hk in housekeepers:
-        workload = get_housekeeper_workload(db, hk.id)
-        result.append(HousekeeperWorkload(
-            housekeeper=HousekeeperOut.from_orm(hk),
-            **workload
-        ))
-    
-    return result
 
 @router.delete("/{tid}")
 def delete_task(

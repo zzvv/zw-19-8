@@ -148,6 +148,15 @@ def assign_task(
     elif not task.deadline:
         task.deadline = calculate_deadline(task.created_at, task.estimated_minutes, task.priority)
     
+    assign_note = f"[{datetime.now().strftime('%Y-%m-%d %H:%M')}] 分派给：{housekeeper.real_name or housekeeper.username}"
+    if hasattr(data, 'remark') and data.remark:
+        assign_note += f"，备注：{data.remark}"
+    
+    if task.remark:
+        task.remark = task.remark + "\n" + assign_note
+    else:
+        task.remark = assign_note
+    
     db.commit()
     db.refresh(task)
     
@@ -276,11 +285,14 @@ def accept_task(
         task.accepted_at = datetime.now()
         task.reject_reason = data.reject_reason
         task.priority = min(task.priority + 2, 10)
-        task.started_at = None
-        task.completed_at = None
         
-        if not task.deadline:
-            task.deadline = calculate_deadline(datetime.now(), task.estimated_minutes, task.priority)
+        task.deadline = calculate_deadline(datetime.now(), task.estimated_minutes, task.priority)
+        
+        reject_note = f"[{datetime.now().strftime('%Y-%m-%d %H:%M')}] 验收打回，原因：{data.reject_reason or '未填写'}"
+        if task.remark:
+            task.remark = task.remark + "\n" + reject_note
+        else:
+            task.remark = reject_note
     
     else:
         raise HTTPException(status_code=400, detail="无效的验收结果")
@@ -313,6 +325,11 @@ def reassign_task(
     if not housekeeper:
         raise HTTPException(status_code=400, detail="保洁员不存在或无效")
     
+    old_housekeeper_name = ''
+    if task.housekeeper:
+        old_housekeeper_name = task.housekeeper.real_name or task.housekeeper.username
+    new_housekeeper_name = housekeeper.real_name or housekeeper.username
+    
     task.housekeeper_id = data.housekeeper_id
     task.status = TASK_STATUS['ASSIGNED']
     task.assigned_at = datetime.now()
@@ -324,6 +341,17 @@ def reassign_task(
     
     if data.deadline:
         task.deadline = data.deadline
+    elif not task.deadline:
+        task.deadline = calculate_deadline(datetime.now(), task.estimated_minutes, task.priority)
+    
+    reassign_note = f"[{datetime.now().strftime('%Y-%m-%d %H:%M')}] 改派：{old_housekeeper_name or '无'} → {new_housekeeper_name}"
+    if hasattr(data, 'remark') and data.remark:
+        reassign_note += f"，原因：{data.remark}"
+    
+    if task.remark:
+        task.remark = task.remark + "\n" + reassign_note
+    else:
+        task.remark = reassign_note
     
     db.commit()
     db.refresh(task)

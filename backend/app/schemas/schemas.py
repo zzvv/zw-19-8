@@ -230,6 +230,7 @@ class CleaningTaskCreate(BaseModel):
 class CleaningTaskAssign(BaseModel):
     housekeeper_id: int
     deadline: Optional[datetime] = None
+    remark: Optional[str] = None
 
 class CleaningTaskStart(BaseModel):
     pass

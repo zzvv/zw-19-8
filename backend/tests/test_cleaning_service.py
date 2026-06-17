@@ -240,6 +240,44 @@ class TestCleaningService(unittest.TestCase):
         db.commit.assert_called()
         mock_auto_assign.assert_called_once()
 
+    @patch('app.core.cleaning_service.datetime')
+    def test_auto_assign_task_records_remark(self, mock_datetime):
+        mock_now = datetime(2026, 6, 17, 12, 0, 0)
+        mock_datetime.now.return_value = mock_now
+        
+        db = MagicMock()
+        mock_query = MagicMock()
+        db.query.side_effect = lambda model: mock_query
+        mock_query.filter.return_value = mock_query
+        
+        def count_side_effect():
+            return 0
+        
+        mock_query.count.side_effect = count_side_effect
+        
+        hk = User(id=1, username='cleaner1', real_name='保洁王阿姨', role='housekeeper', is_active=True)
+        mock_query.all.return_value = [hk]
+        
+        task = CleaningTask(
+            id=1, 
+            task_no='CT202606170001', 
+            room_id=1, 
+            status=TASK_STATUS['PENDING'],
+            dirt_level='medium',
+            priority=5,
+            estimated_minutes=60,
+            created_at=mock_now
+        )
+        task.remark = '101房间退房清洁'
+        
+        result = auto_assign_task(db, task)
+        
+        self.assertTrue(result)
+        self.assertEqual(task.status, TASK_STATUS['ASSIGNED'])
+        self.assertEqual(task.housekeeper_id, 1)
+        self.assertIn('自动分派给：保洁王阿姨', task.remark)
+        self.assertIn('101房间退房清洁', task.remark)
+
     def test_auto_create_cleaning_task_existing_task(self):
         mock_now = datetime(2026, 6, 17, 12, 0, 0)
         

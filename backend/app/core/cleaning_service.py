@@ -131,6 +131,12 @@ def auto_assign_task(db: Session, task: CleaningTask) -> bool:
     if not task.deadline:
         task.deadline = calculate_deadline(task.created_at, task.estimated_minutes, task.priority)
     
+    assign_note = f"[{datetime.now().strftime('%Y-%m-%d %H:%M')}] 系统自动分派给：{housekeeper.real_name or housekeeper.username}"
+    if task.remark:
+        task.remark = task.remark + "\n" + assign_note
+    else:
+        task.remark = assign_note
+    
     db.commit()
     return True
 
